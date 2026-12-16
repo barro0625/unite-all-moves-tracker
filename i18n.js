@@ -194,6 +194,8 @@
     '依使用者提供的 UTF-8 CSV 補齊原先以繁體中文代替的英文及日文技能名稱。':'ユーザー提供のUTF-8 CSVを使用し、繁体字中国語で代用されていた英語・日本語のわざ名を補完しました。',
     '保留使用者已修改的名稱；無法可靠對應的項目標記待核對。':'ユーザーが修正した名称を維持し、確実に対応付けられない項目は確認待ちとして表示します。'
   });
+  Object.assign(translations.en, {'V37.7：技能圖示載入機制重製。':'V37.7: Reworked move icon loading.','技能圖示載入機制重製':'Move icon loading overhaul','優先使用本地技能圖片，擴充圖片來源並移除首字替代圖示。':'Prioritize local move images, expand image sources, and remove letter placeholders.'});
+  Object.assign(translations.ja, {'V37.7：技能圖示載入機制重製。':'V37.7：わざアイコンの読み込みを刷新。','技能圖示載入機制重製':'わざアイコン読み込みの刷新','優先使用本地技能圖片，擴充圖片來源並移除首字替代圖示。':'ローカル画像を優先し、画像ソースを拡充して文字の代替表示を廃止しました。'});
   // V37.5: multilingual role-color and dynamic-label fixes.
   Object.assign(translations.en, {
     '多語言顯示與定位色彩修正':'Multilingual Display and Role Color Fixes',

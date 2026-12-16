@@ -204,49 +204,28 @@ const uniteDbSkillFolders = {
  "爆肌蚊":"Buzzwole", "蒼炎刃鬼":"Ceruledge", "水晶燈火靈":"Chandelure", "噴火龍":"Charizard",
  "皮可西":"Clefable", "花療環環":"Comfey", "古月鳥":"Cramorant", "岩殿居蟹":"Crustle"
 };
-function uniteDbMoveIconUrl(name, move){
- const folder=uniteDbSkillFolders[name];
- const englishMove=moveIcons[name]?.[move];
- if(!folder||!englishMove)return "";
- const file=encodeURIComponent(englishMove).replaceAll("%20","+");
- return `${UNITE_DB_SKILL_CDN}/${folder}/${file}.png`;
-}
-function legacyMoveIconUrl(name, move){
- const direct=directMoveIconUrls[name]?.[move];
- if(direct)return direct;
- const en=nameMap[name],slug=moveIcons[name]?.[move];
- if(!en||!slug)return "";
- const file=`UNITE_${en.replaceAll(" ","_")}_${slug.replaceAll(" ","_")}.png`;
- return `https://archives.bulbagarden.net/wiki/Special:Redirect/file/${encodeURIComponent(file).replaceAll("%2F","/")}`;
-}
 function moveIconCandidates(name,move){
- return [...new Set([uniteDbMoveIconUrl(name,move),legacyMoveIconUrl(name,move)].filter(Boolean))];
+ const en=moveIcons[name]?.[move]||data?.moveNames?.[move]?.en;
+ const folder=uniteDbSkillFolders[name]||nameMap[name];
+ const local=`assets/moves/${encodeURIComponent(name+'--'+move)}.png`;
+ const urls=[local,directMoveIconUrls[name]?.[move]];
+ if(en&&folder&&/^[\x20-\x7e]+$/.test(en)){
+  const base=`${UNITE_DB_SKILL_CDN}/${encodeURIComponent(folder)}/`;
+  urls.push(base+encodeURIComponent(en).replaceAll('%20','+')+'.png',base+encodeURIComponent(en)+'.png');
+  const file=`UNITE_${(nameMap[name]||folder).replaceAll(' ','_')}_${en.replaceAll(' ','_')}.png`;
+  urls.push(`https://archives.bulbagarden.net/wiki/Special:Redirect/file/${encodeURIComponent(file)}`);
+ }
+ return [...new Set(urls.filter(Boolean))];
 }
 function handleSkillIconError(img){
- const next=img.dataset.fallback||"";
- if(next){
-  img.dataset.fallback="";
-  img.src=next;
-  return;
- }
- const label=img.dataset.moveLabel||img.alt||"技能";
- const fallback=document.createElement("span");
- fallback.className="skill-icon-fallback";
- fallback.setAttribute("role","img");
- fallback.setAttribute("aria-label",label);
- fallback.title=label;
- fallback.textContent=[...label][0]||"✦";
- img.replaceWith(fallback);
+ const urls=JSON.parse(img.dataset.candidates||'[]');
+ if(urls.length){img.dataset.candidates=JSON.stringify(urls.slice(1));img.src=urls[0];return;}
+ img.remove();
 }
 function skillChip(name,move){
- const candidates=moveIconCandidates(name,move);
- const first=candidates.shift()||"";
- const second=candidates.shift()||"";
+ const candidates=moveIconCandidates(name,move),first=candidates.shift();
  const localizedMove=displayMoveName(name,move);
- const img=first
-  ? `<img class="skill-icon" src="${escapeHtml(first)}" data-fallback="${escapeHtml(second)}" data-move-label="${escapeHtml(localizedMove)}" alt="${escapeHtml(localizedMove)} ${tr("技能圖示")}" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="handleSkillIconError(this)">`
-  : `<span class="skill-icon-fallback" role="img" aria-label="${escapeHtml(localizedMove)}" title="${escapeHtml(localizedMove)}">${escapeHtml([...localizedMove][0]||"✦")}</span>`;
- return `<span class="skill-chip">${img}<span>${escapeHtml(localizedMove)}</span></span>`;
+ return `<span class="skill-chip"><img class="skill-icon" src="${escapeHtml(first)}" data-candidates="${escapeHtml(JSON.stringify(candidates))}" alt="${escapeHtml(localizedMove)}" decoding="async" onerror="handleSkillIconError(this)"><span>${escapeHtml(localizedMove)}</span></span>`;
 }
 function comboSkills(name,label,cfg){if(cfg.mode==="combination"){const parts=label.split(" ＋ ");return parts.map(x=>skillChip(name,x)).join('<span class="skill-plus">＋</span>');}if(cfg.mode==="single"){return (cfg.move1||[]).map(x=>skillChip(name,x)).join("");}if(cfg.mode==="paths"){const text=label.includes(":")?label.split(":").slice(1).join(":").trim():label;return text.split(/[＋+]/).map(x=>skillChip(name,x.trim())).join('<span class="skill-plus">＋</span>');}return escapeHtml(label);}
 function renderCombos(){const cfg=readDraft(),list=combos(cfg);$("comboSummary").textContent=cfg.mode==="unconfigured"?tr("尚未設定，不計入統計"):`${list.length} ${tr("種組合")} · ${list.filter(x=>draftWins[x.id]).length} ${tr("勝")}`;

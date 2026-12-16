@@ -1,0 +1,2 @@
+V37.7 experimental icon loading fix
+Local PNG first; expanded remote lookup using nameMap and moveNames; no letter placeholder. If all sources fail, only the move name remains. The supplied ZIP contains no actual move artwork and network DNS is unavailable in the editing environment. Remote URLs and complete artwork coverage are not verified. This is not a fully offline icon pack. Existing storage keys and movesets unchanged. Electron packaging includes assets. Desktop version unchanged.
