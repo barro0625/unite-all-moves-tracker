@@ -1,6 +1,6 @@
 """Collect exact-name candidate images; fail closed on missing assets."""
 import concurrent.futures as cf
-import io, json, re, time, urllib.request, urllib.parse
+import io, json, re, time, urllib.request, urllib.parse, functools, unicodedata
 from pathlib import Path
 from PIL import Image
 ROOT=Path(__file__).resolve().parents[1]
@@ -13,6 +13,33 @@ out=ROOT/'assets/moves'; out.mkdir(parents=True,exist_ok=True)
 q=urllib.parse.quote
 aliases={'終極吸取':'Giga Drain','飛葉快刀':'Razor Leaf','葉刃':'Leaf Blade','燕返':'Aerial Ace','日光刃':'Solar Blade'}
 
+
+# Per-character overrides avoid changing shared translations or saved combo IDs.
+OVERRIDES={('卡比獸','抓狂'):'Flail',('班基拉斯','尖石攻擊'):'Stone Edge',('巨鍛匠','巨力錘'):'Gigaton Hammer',('火伊布','大字爆焰'):'Fire Blast',('鳳王','神鳥猛擊'):'Sky Attack',('火焰鳥','神鳥猛擊'):'Sky Attack'}
+# Only exact normalized file titles are accepted; no fuzzy image matching.
+def norm(s):
+ return ''.join(c for c in unicodedata.normalize('NFKD',s).casefold() if c.isalnum())
+@functools.lru_cache(maxsize=256)
+def index(prefix):
+ params={'action':'query','format':'json','list':'allimages','aiprefix':prefix,'ailimit':'500','aiprop':'url'}
+ items=[]
+ while True:
+  url='https://archives.bulbagarden.net/w/api.php?'+urllib.parse.urlencode(params)
+  req=urllib.request.Request(url,headers={'User-Agent':'UniteTrackerIconCollector/1.1 (GitHub Actions; fan tracker)'})
+  with urllib.request.urlopen(req,timeout=15) as r: obj=json.load(r)
+  items.extend(obj.get('query',{}).get('allimages',[]))
+  if 'continue' not in obj: return items
+  params.update(obj['continue'])
+
+def indexed_candidates(pokemon,en):
+ for prefix in ['UNITE '+pokemon,pokemon+' ']:
+  try: items=index(prefix)
+  except Exception: continue
+  expected={norm('UNITE '+pokemon+' '+en),norm(pokemon+' '+en+' UNITE')}
+  for item in items:
+   stem=Path(item['name']).stem
+   if norm(stem) in expected and item.get('url'): yield item['url']
+
 def tasks():
  for name,cfg in data['movesets'].items():
   moves=set()
@@ -22,15 +49,21 @@ def tasks():
   for move in sorted(moves): yield name,move
 
 def candidates(name,move):
- en=data['moveIcons'].get(name,{}).get(move) or data['moveNames'].get(move,{}).get('en') or aliases.get(move)
+ en=OVERRIDES.get((name,move)) or data['moveIcons'].get(name,{}).get(move) or data['moveNames'].get(move,{}).get('en') or aliases.get(move)
  pokemon=data['nameMap'].get(name,''); folder=folders.get(name,pokemon)
  if direct.get(name,{}).get(move): yield direct[name][move]
  if not en or not pokemon or not en.isascii(): return
- for f in dict.fromkeys([folder,pokemon]):
-  base='https://d275t8dp8rxb42.cloudfront.net/assets/skills/'+q(f,safe='')+'/'
-  for s in dict.fromkeys([q(en,safe=''),urllib.parse.quote_plus(en),q(en.replace(' ','_'),safe='')]): yield base+s+'.png'
  for prefix in ['UNITE_'+pokemon.replace(' ','_')+'_'+en.replace(' ','_'),pokemon.replace(' ','_')+'_'+en.replace(' ','_')+'_UNITE']:
   yield 'https://archives.bulbagarden.net/wiki/Special:Redirect/file/'+q(prefix+'.png',safe='')
+ variants=[pokemon]
+ if pokemon.startswith('Mega '): variants.append(pokemon[5:])
+ if pokemon.startswith('Mega Mewtwo '): variants.append('Mewtwo '+pokemon[-1])
+ if pokemon=='Mr. Mime': variants.append('Mr Mime')
+ if pokemon=="Sirfetch'd": variants.append('Sirfetchd')
+ for variant in dict.fromkeys(variants):
+  yield from indexed_candidates(variant,en)
+  for title in ['UNITE '+variant+' '+en,variant+' '+en+' UNITE']:
+   yield 'https://archives.bulbagarden.net/wiki/Special:Redirect/file/'+q(title.replace(' ','_')+'.png',safe='')
 
 def validate(raw):
  with Image.open(io.BytesIO(raw)) as im:
