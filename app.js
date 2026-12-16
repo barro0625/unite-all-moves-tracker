@@ -222,15 +222,31 @@ function legacyMoveIconUrl(name, move){
 function moveIconCandidates(name,move){
  return [...new Set([uniteDbMoveIconUrl(name,move),legacyMoveIconUrl(name,move)].filter(Boolean))];
 }
+function handleSkillIconError(img){
+ const next=img.dataset.fallback||"";
+ if(next){
+  img.dataset.fallback="";
+  img.src=next;
+  return;
+ }
+ const label=img.dataset.moveLabel||img.alt||"技能";
+ const fallback=document.createElement("span");
+ fallback.className="skill-icon-fallback";
+ fallback.setAttribute("role","img");
+ fallback.setAttribute("aria-label",label);
+ fallback.title=label;
+ fallback.textContent=[...label][0]||"✦";
+ img.replaceWith(fallback);
+}
 function skillChip(name,move){
  const candidates=moveIconCandidates(name,move);
  const first=candidates.shift()||"";
  const second=candidates.shift()||"";
  const localizedMove=displayMoveName(name,move);
  const img=first
-  ? `<img class="skill-icon" src="${first}" data-fallback="${second}" alt="${escapeHtml(localizedMove)} ${tr("技能圖示")}" loading="lazy" onerror="if(this.dataset.fallback){this.src=this.dataset.fallback;this.dataset.fallback='';}else{this.replaceWith(Object.assign(document.createElement('span'),{className:'skill-icon-fallback',textContent:'✦'}))}">`
-  : '<span class="skill-icon-fallback">✦</span>';
- return `<span class="skill-chip">${img}<span>${escapeHtml(displayMoveName(name,move))}</span></span>`;
+  ? `<img class="skill-icon" src="${escapeHtml(first)}" data-fallback="${escapeHtml(second)}" data-move-label="${escapeHtml(localizedMove)}" alt="${escapeHtml(localizedMove)} ${tr("技能圖示")}" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="handleSkillIconError(this)">`
+  : `<span class="skill-icon-fallback" role="img" aria-label="${escapeHtml(localizedMove)}" title="${escapeHtml(localizedMove)}">${escapeHtml([...localizedMove][0]||"✦")}</span>`;
+ return `<span class="skill-chip">${img}<span>${escapeHtml(localizedMove)}</span></span>`;
 }
 function comboSkills(name,label,cfg){if(cfg.mode==="combination"){const parts=label.split(" ＋ ");return parts.map(x=>skillChip(name,x)).join('<span class="skill-plus">＋</span>');}if(cfg.mode==="single"){return (cfg.move1||[]).map(x=>skillChip(name,x)).join("");}if(cfg.mode==="paths"){const text=label.includes(":")?label.split(":").slice(1).join(":").trim():label;return text.split(/[＋+]/).map(x=>skillChip(name,x.trim())).join('<span class="skill-plus">＋</span>');}return escapeHtml(label);}
 function renderCombos(){const cfg=readDraft(),list=combos(cfg);$("comboSummary").textContent=cfg.mode==="unconfigured"?tr("尚未設定，不計入統計"):`${list.length} ${tr("種組合")} · ${list.filter(x=>draftWins[x.id]).length} ${tr("勝")}`;
