@@ -21,13 +21,13 @@ jobs:
         if: always()
         run: |
           mkdir -p /tmp/unite-output
-          zip -qr /tmp/unite-output/unite-tracker-V37.8.zip . -x '.git/*' 'node_modules/*' 'dist/*'
+          zip -qr /tmp/unite-output/unite-tracker-V37.9.zip . -x '.git/*' 'node_modules/*' 'dist/*'
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: move-icons-and-report
           path: |
-            /tmp/unite-output/unite-tracker-V37.8.zip
+            /tmp/unite-output/unite-tracker-V37.9.zip
             assets/moves/
             move-icon-report.json
       - name: Require full coverage
